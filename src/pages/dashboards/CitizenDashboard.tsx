@@ -1,48 +1,143 @@
 
+import { useEffect, useState } from "react";
 import DashboardLayout from "../../components/dashboard/DashboardLayout";
+
+// Defines the structure of an issue received from the API.
+interface Issue {
+  uuid: string;
+  title: string;
+  category: string;
+  location: string;
+  status: string;
+  created_at: string;
+}
+
+// Defines the structure of the API response.
+interface IssuesResponse {
+  total_issues: number;
+  issues: Issue[];
+}
 
 // Displays the Citizen Dashboard.
 const CitizenDashboard = () => {
 
-  // Temporary statistics for the dashboard and later be replaced by real data.
- 
+  // Stores the issues received from the backend.
+  const [issues, setIssues] = useState<Issue[]>([]);
+
+  // Tracks whether the issues are loading.
+  const [loading, setLoading] = useState(true);
+
+  // Stores any error received during the API request.
+  const [error, setError] = useState("");
+
+  // Fetches the logged-in citizen's issues when the page loads.
+  useEffect(() => {
+
+    // Gets the login token from the browser storage.
+    const token =
+      localStorage.getItem("token") ||
+      sessionStorage.getItem("token");
+
+    // Stops if the login token is missing.
+    if (!token) {
+      setError("Please log in again.");
+      setLoading(false);
+      return;
+    }
+
+    // Requests the citizen's issues from the Rails API.
+    const fetchIssues = async () => {
+      try {
+        const response = await fetch(
+          "http://127.0.0.1:3000/api/v1/issues",
+          {
+            headers: {
+              Authorization: `Bearer ${token}`,
+              Accept: "application/json",
+            },
+          }
+        );
+
+        // Converts the response into JSON.
+        const data: IssuesResponse & { message?: string } =
+          await response.json();
+
+        // Checks whether the API request was successful.
+        if (!response.ok) {
+          throw new Error(
+            data.message || "Failed to load reports."
+          );
+        }
+
+        // Saves the issues received from the backend.
+        setIssues(data.issues || []);
+
+      } catch (error) {
+        // Displays an error if the request fails.
+        setError(
+          error instanceof Error
+            ? error.message
+            : "Something went wrong."
+        );
+
+      } finally {
+        // Stops the loading state after the request finishes.
+        setLoading(false);
+      }
+    };
+
+    fetchIssues();
+  }, []);
+
+  // Calculates statistics using the actual issue statuses.
   const statistics = [
-    { title: "Total Reports", value: "12", color: "text-green-800" },
-    { title: "Pending", value: "4", color: "text-yellow-600" },
-    { title: "In Progress", value: "5", color: "text-blue-600" },
-    { title: "Resolved", value: "3", color: "text-emerald-600" },
+    {
+      title: "Total Reports",
+      value: issues.length,
+      color: "text-green-800",
+    },
+    {
+      title: "Pending",
+      value: issues.filter(
+        (issue) => issue.status === "reported"
+      ).length,
+      color: "text-yellow-600",
+    },
+    {
+      title: "In Progress",
+      value: issues.filter(
+        (issue) => issue.status === "in_progress"
+      ).length,
+      color: "text-blue-600",
+    },
+    {
+      title: "Resolved",
+      value: issues.filter(
+        (issue) => issue.status === "resolved"
+      ).length,
+      color: "text-emerald-600",
+    },
   ];
 
-  // Temporary issue data to display in the recent reports section.
-  // Actual reports will come from the Rails API later.
-  const recentIssues = [
-    {
-      title: "Damaged road near my house",
-      category: "Roads",
-      location: "Near Patan",
-      status: "In Progress",
-    },
-    {
-      title: "Water leakage near my house",
-      category: "Water Supply",
-      location: "Near Lagankhel",
-      status: "Pending",
-    },
-    {
-      title: "Street light not working",
-      category: "Electricity",
-      location: "Near Jawalakhel",
-      status: "Resolved",
-    },
-  ];
+  // Gets the three latest reports from the API response.
+  const recentIssues = issues.slice(0, 3);
+
+  // Converts backend status values into readable labels.
+  const getStatusLabel = (status: string) => {
+    if (status === "reported") return "Pending";
+    if (status === "in_progress") return "In Progress";
+    if (status === "resolved") return "Resolved";
+
+    return status;
+  };
 
   // Returns a different background color for each issue status.
   const getStatusStyle = (status: string) => {
-    if (status === "Resolved") {
+    if (status === "resolved") {
       return "bg-green-100 text-green-800";
     }
 
-    if (status === "In Progress") {
+    if (status === "in_progress") {
       return "bg-blue-100 text-blue-800";
     }
 
@@ -50,7 +145,6 @@ const CitizenDashboard = () => {
   };
 
   return (
-    // Uses the common layout with the citizen navigation menu.
     <DashboardLayout role="citizen" title="Dashboard">
 
       {/* Welcome message and report button. */}
@@ -65,7 +159,6 @@ const CitizenDashboard = () => {
           </p>
         </div>
 
-        {/* Opens the report issue page. */}
         <a
           href="/citizen/report"
           className="inline-flex items-center justify-center rounded-lg bg-green-800 px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-green-900"
@@ -81,12 +174,10 @@ const CitizenDashboard = () => {
             key={item.title}
             className="rounded-xl border border-gray-200 bg-white p-5 shadow-sm"
           >
-            {/* Displays the statistic title. */}
             <p className="text-sm font-medium text-gray-500">
               {item.title}
             </p>
 
-            {/* Displays the statistic value. */}
             <h2 className={`mt-3 text-3xl font-bold ${item.color}`}>
               {item.value}
             </h2>
@@ -97,7 +188,6 @@ const CitizenDashboard = () => {
       {/* Displays the recently reported issues section. */}
       <div className="rounded-xl border border-gray-200 bg-white shadow-sm">
 
-        {/* Recent reports heading. */}
         <div className="flex flex-col justify-between gap-3 border-b border-gray-100 p-5 sm:flex-row sm:items-center">
           <div>
             <h2 className="text-lg font-semibold text-gray-900">
@@ -109,7 +199,6 @@ const CitizenDashboard = () => {
             </p>
           </div>
 
-          {/* Opens the complete list of citizen reports. */}
           <a
             href="/citizen/issues"
             className="text-sm font-semibold text-green-800 hover:underline"
@@ -118,32 +207,49 @@ const CitizenDashboard = () => {
           </a>
         </div>
 
-        {/* Displays the list of recent issues. */}
+        {/* Displays loading, error, empty, or actual report data. */}
         <div className="divide-y divide-gray-100">
-          {recentIssues.map((issue, index) => (
-            <div
-              key={index}
-              className="flex flex-col justify-between gap-3 p-5 sm:flex-row sm:items-center"
-            >
-              {/* Displays the issue title and details. */}
-              <div>
-                <h3 className="font-medium text-gray-800">
-                  {issue.title}
-                </h3>
 
-                <p className="mt-1 text-sm text-gray-500">
-                  {issue.category} · {issue.location}
-                </p>
-              </div>
+          {loading ? (
+            <p className="p-5 text-sm text-gray-500">
+              Loading reports...
+            </p>
 
-              {/* Displays the current issue status. */}
-              <span
-                className={`w-fit rounded-full px-3 py-1 text-xs font-semibold ${getStatusStyle(issue.status)}`}
+          ) : error ? (
+            <p className="p-5 text-sm text-red-600">
+              {error}
+            </p>
+
+          ) : recentIssues.length === 0 ? (
+            <p className="p-5 text-sm text-gray-500">
+              You haven't reported any issues yet.
+            </p>
+
+          ) : (
+            recentIssues.map((issue) => (
+              <div
+                key={issue.uuid}
+                className="flex flex-col justify-between gap-3 p-5 sm:flex-row sm:items-center"
               >
-                {issue.status}
-              </span>
-            </div>
-          ))}
+                <div>
+                  <h3 className="font-medium text-gray-800">
+                    {issue.title}
+                  </h3>
+
+                  <p className="mt-1 text-sm text-gray-500">
+                    {issue.category} · {issue.location}
+                  </p>
+                </div>
+
+                <span
+                  className={`w-fit rounded-full px-3 py-1 text-xs font-semibold ${getStatusStyle(issue.status)}`}
+                >
+                  {getStatusLabel(issue.status)}
+                </span>
+              </div>
+            ))
+          )}
+
         </div>
       </div>
 

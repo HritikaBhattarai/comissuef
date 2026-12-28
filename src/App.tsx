@@ -9,6 +9,9 @@ import StaffDashboard from "./pages/dashboards/StaffDashboard";
 import ManagerDashboard from "./pages/dashboards/ManagerDashboard";
 import AdminDashboard from "./pages/dashboards/AdminDashboard";
 
+// Imports the Citizen's My Reports page.
+import MyReports from "./pages/citizen/MyReports";
+
 // Imports the shared user role type.
 import type { UserRole } from "./types/UserRole";
 
@@ -63,6 +66,11 @@ function App() {
     return <CitizenDashboard />;
   }
 
+  // Opens My Reports only for citizens.
+  if (path === "/citizen/issues" && user.role === "citizen") {
+    return <MyReports />;
+  }
+
   // Opens the staff dashboard only for department staff.
   if (path === "/staff/dashboard" && user.role === "department_staff") {
     return <StaffDashboard />;
@@ -78,7 +86,7 @@ function App() {
     return <AdminDashboard />;
   }
 
-  // Shows login if the user tries to access another role's dashboard.
+  // Shows login if the user tries to access another role's page.
   return <Login />;
 }
 
