@@ -1,50 +1,141 @@
 
+import { useEffect, useState } from "react";
 import DashboardLayout from "../../components/dashboard/DashboardLayout";
+
+// Defines the structure of an issue received from the API.
+interface Issue {
+  uuid: string;
+  title: string;
+  category: string;
+  location: string;
+  status: string;
+  priority: string;
+  created_at: string;
+}
+
+// Defines the structure of the API response.
+interface IssuesResponse {
+  total_issues: number;
+  issues: Issue[];
+  message?: string;
+}
 
 // Displays the Department Staff Dashboard.
 const StaffDashboard = () => {
 
-  // Temporary statistics for the dashboard design.
-  // We will replace these values with actual API data later.
+  // Stores the issues assigned to the logged-in staff member.
+  const [issues, setIssues] = useState<Issue[]>([]);
+
+  // Tracks whether the issues are loading.
+  const [loading, setLoading] = useState(true);
+
+  // Stores any error received during the API request.
+  const [error, setError] = useState("");
+
+  // Fetches assigned issues when the dashboard loads.
+  useEffect(() => {
+
+    // Gets the login token from browser storage.
+    const token =
+      localStorage.getItem("token") ||
+      sessionStorage.getItem("token");
+
+    // Stops if the login token is missing.
+    if (!token) {
+      setError("Please log in again.");
+      setLoading(false);
+      return;
+    }
+
+    // Requests assigned issues from the Rails API.
+    const fetchIssues = async () => {
+      try {
+        const response = await fetch(
+          "http://127.0.0.1:3000/api/v1/staff/issues",
+          {
+            headers: {
+              Authorization: `Bearer ${token}`,
+              Accept: "application/json",
+            },
+          }
+        );
+
+        // Converts the response into JSON.
+        const data: IssuesResponse = await response.json();
+
+        // Checks whether the API request was successful.
+        if (!response.ok) {
+          throw new Error(
+            data.message || "Failed to load assigned issues."
+          );
+        }
+
+        // Saves the assigned issues received from the backend.
+        setIssues(data.issues || []);
+
+      } catch (error) {
+        // Displays an error if the request fails.
+        setError(
+          error instanceof Error
+            ? error.message
+            : "Something went wrong."
+        );
+
+      } finally {
+        // Stops loading after the request finishes.
+        setLoading(false);
+      }
+    };
+
+    fetchIssues();
+  }, []);
+
+  // Calculates statistics using the actual issue statuses.
   const statistics = [
-    { title: "Assigned Issues", value: "12", color: "text-green-800" },
-    { title: "Pending", value: "4", color: "text-yellow-600" },
-    { title: "In Progress", value: "5", color: "text-blue-600" },
-    { title: "Resolved", value: "3", color: "text-emerald-600" },
-  ];
-
-  // Temporary issue records for displaying assigned work.
-  const assignedIssues = [
     {
-      title: "Damaged road near Patan",
-      category: "Roads",
-      location: "Near Patan",
-      priority: "High",
-      status: "In Progress",
+      title: "Assigned Issues",
+      value: issues.length,
+      color: "text-green-800",
     },
     {
-      title: "Water leakage near Lagankhel",
-      category: "Water Supply",
-      location: "Near Lagankhel",
-      priority: "Medium",
-      status: "Pending",
+      title: "Pending",
+      value: issues.filter(
+        (issue) => issue.status === "reported"
+      ).length,
+      color: "text-yellow-600",
     },
     {
-      title: "Street light not working",
-      category: "Electricity",
-      location: "Near Jawalakhel",
-      priority: "Low",
-      status: "Resolved",
+      title: "In Progress",
+      value: issues.filter(
+        (issue) => issue.status === "in_progress"
+      ).length,
+      color: "text-blue-600",
+    },
+    {
+      title: "Resolved",
+      value: issues.filter(
+        (issue) => issue.status === "resolved"
+      ).length,
+      color: "text-emerald-600",
     },
   ];
 
-  // Returns a background color based on the issue status.
+  // Converts backend status values into readable labels.
+  const getStatusLabel = (status: string) => {
+    if (status === "reported") return "Pending";
+    if (status === "in_progress") return "In Progress";
+    if (status === "resolved") return "Resolved";
+
+    return status;
+  };
+
+  // Returns a background color based on issue status.
   const getStatusStyle = (status: string) => {
-    if (status === "Resolved") {
+    if (status === "resolved") {
       return "bg-green-100 text-green-800";
     }
 
-    if (status === "In Progress") {
+    if (status === "in_progress") {
       return "bg-blue-100 text-blue-800";
     }
 
@@ -53,11 +144,11 @@ const StaffDashboard = () => {
 
   // Returns a background color based on issue priority.
   const getPriorityStyle = (priority: string) => {
-    if (priority === "High") {
+    if (priority === "high") {
       return "bg-red-100 text-red-700";
     }
 
-    if (priority === "Medium") {
+    if (priority === "medium") {
       return "bg-orange-100 text-orange-700";
     }
 
@@ -86,12 +177,10 @@ const StaffDashboard = () => {
             key={item.title}
             className="rounded-xl border border-gray-200 bg-white p-5 shadow-sm"
           >
-            {/* Displays the statistic title. */}
             <p className="text-sm font-medium text-gray-500">
               {item.title}
             </p>
 
-            {/* Displays the statistic value. */}
             <h2 className={`mt-3 text-3xl font-bold ${item.color}`}>
               {item.value}
             </h2>
@@ -113,47 +202,66 @@ const StaffDashboard = () => {
           </p>
         </div>
 
-        {/* Displays each assigned issue. */}
+        {/* Displays loading, error, empty, or actual issue data. */}
         <div className="divide-y divide-gray-100">
-          {assignedIssues.map((issue, index) => (
-            <div
-              key={index}
-              className="flex flex-col justify-between gap-4 p-5 lg:flex-row lg:items-center"
-            >
-              {/* Displays issue information. */}
-              <div className="flex-1">
-                <h3 className="font-medium text-gray-800">
-                  {issue.title}
-                </h3>
 
-                <p className="mt-1 text-sm text-gray-500">
-                  {issue.category} · {issue.location}
-                </p>
+          {loading ? (
+            <p className="p-5 text-sm text-gray-500">
+              Loading assigned issues...
+            </p>
+
+          ) : error ? (
+            <p className="p-5 text-sm text-red-600">
+              {error}
+            </p>
+
+          ) : issues.length === 0 ? (
+            <p className="p-5 text-sm text-gray-500">
+              No issues have been assigned to you yet.
+            </p>
+
+          ) : (
+            issues.map((issue) => (
+              <div
+                key={issue.uuid}
+                className="flex flex-col justify-between gap-4 p-5 lg:flex-row lg:items-center"
+              >
+                {/* Displays issue information. */}
+                <div className="flex-1">
+                  <h3 className="font-medium text-gray-800">
+                    {issue.title}
+                  </h3>
+
+                  <p className="mt-1 text-sm text-gray-500">
+                    {issue.category} · {issue.location}
+                  </p>
+                </div>
+
+                {/* Displays issue priority. */}
+                <span
+                  className={`w-fit rounded-full px-3 py-1 text-xs font-semibold ${getPriorityStyle(issue.priority)}`}
+                >
+                  {issue.priority} Priority
+                </span>
+
+                {/* Displays issue status. */}
+                <span
+                  className={`w-fit rounded-full px-3 py-1 text-xs font-semibold ${getStatusStyle(issue.status)}`}
+                >
+                  {getStatusLabel(issue.status)}
+                </span>
+
+                {/* Opens the staff issues page. */}
+                <a
+                  href="/staff/issues"
+                  className="text-sm font-semibold text-green-800 hover:underline"
+                >
+                  View Issue
+                </a>
               </div>
+            ))
+          )}
 
-              {/* Displays issue priority. */}
-              <span
-                className={`w-fit rounded-full px-3 py-1 text-xs font-semibold ${getPriorityStyle(issue.priority)}`}
-              >
-                {issue.priority} Priority
-              </span>
-
-              {/* Displays issue status. */}
-              <span
-                className={`w-fit rounded-full px-3 py-1 text-xs font-semibold ${getStatusStyle(issue.status)}`}
-              >
-                {issue.status}
-              </span>
-
-              {/* Opens the staff issues page. */}
-              <a
-                href="/staff/issues"
-                className="text-sm font-semibold text-green-800 hover:underline"
-              >
-                View Issue
-              </a>
-            </div>
-          ))}
         </div>
       </div>
 

@@ -119,8 +119,14 @@ const CitizenDashboard = () => {
     },
   ];
 
-  // Gets the three latest reports from the API response.
-  const recentIssues = issues.slice(0, 3);
+  // Sorts reports by date and gets the three latest issues.
+   const recentIssues = [...issues]
+  .sort(
+    (a, b) =>
+      new Date(b.created_at).getTime() -
+      new Date(a.created_at).getTime()
+  )
+  .slice(0, 3);
 
   // Converts backend status values into readable labels.
   const getStatusLabel = (status: string) => {
@@ -237,7 +243,7 @@ const CitizenDashboard = () => {
                   </h3>
 
                   <p className="mt-1 text-sm text-gray-500">
-                    {issue.category} · {issue.location}
+                  {issue.category} · {issue.location}
                   </p>
                 </div>
 
