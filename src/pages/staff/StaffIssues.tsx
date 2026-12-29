@@ -33,6 +33,12 @@ const StaffIssues = () => {
   // Stores any API error.
   const [error, setError] = useState("");
 
+  // Tracks which issue is currently being updated.
+  const [updatingIssue, setUpdatingIssue] = useState("");
+
+  // Stores messages related to status updates.
+  const [updateMessage, setUpdateMessage] = useState("");
+
   // Fetches assigned issues when the page loads.
   useEffect(() => {
 
@@ -91,6 +97,91 @@ const StaffIssues = () => {
     fetchIssues();
   }, []);
 
+  // Updates the status of an assigned issue.
+  const handleStatusUpdate = async (
+    uuid: string,
+    newStatus: string
+  ) => {
+
+    // Gets the login token from browser storage.
+    const token =
+      localStorage.getItem("token") ||
+      sessionStorage.getItem("token");
+
+    // Stops if the token is missing.
+    if (!token) {
+      setUpdateMessage("Please log in again.");
+      return;
+    }
+
+    // Finds the current issue before updating.
+    const currentIssue = issues.find(
+      (issue) => issue.uuid === uuid
+    );
+
+    // Stops if the selected status is unchanged.
+    if (!currentIssue || currentIssue.status === newStatus) {
+      return;
+    }
+
+    try {
+      // Tracks the issue being updated.
+      setUpdatingIssue(uuid);
+      setUpdateMessage("");
+
+      // Sends the new status to the Rails API.
+      const response = await fetch(
+        `http://127.0.0.1:3000/api/v1/staff/issues/${uuid}`,
+        {
+          method: "PATCH",
+          headers: {
+            Authorization: `Bearer ${token}`,
+            Accept: "application/json",
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            status: newStatus,
+          }),
+        }
+      );
+
+      // Converts the response into JSON.
+      const data = await response.json();
+
+      // Checks whether the update was successful.
+      if (!response.ok) {
+        throw new Error(
+          data.message ||
+          data.errors?.join(", ") ||
+          "Failed to update issue status."
+        );
+      }
+
+      // Updates the issue status on the page.
+      setIssues((previousIssues) =>
+        previousIssues.map((issue) =>
+          issue.uuid === uuid
+            ? { ...issue, status: data.issue.status }
+            : issue
+        )
+      );
+
+      setUpdateMessage("Issue status updated successfully.");
+
+    } catch (error) {
+      // Displays an error if the update fails.
+      setUpdateMessage(
+        error instanceof Error
+          ? error.message
+          : "Something went wrong."
+      );
+
+    } finally {
+      // Allows another status update.
+      setUpdatingIssue("");
+    }
+  };
+
   // Converts backend status values into readable labels.
   const getStatusLabel = (status: string) => {
     if (status === "reported") return "Pending";
@@ -146,6 +237,13 @@ const StaffIssues = () => {
       {/* Displays loading, error, empty, or issue data. */}
       <div className="rounded-xl border border-gray-200 bg-white shadow-sm">
 
+        {/* Displays status update messages. */}
+        {updateMessage && (
+          <p className="border-b border-gray-100 px-5 py-3 text-sm text-green-700">
+            {updateMessage}
+          </p>
+        )}
+
         {loading ? (
           <p className="p-5 text-sm text-gray-500">
             Loading assigned issues...
@@ -184,8 +282,8 @@ const StaffIssues = () => {
                   {issue.category} · {issue.location}
                 </p>
 
-                {/* Issue priority and status. */}
-                <div className="mt-4 flex flex-wrap gap-3">
+                {/* Issue priority and current status. */}
+                <div className="mt-4 flex flex-wrap items-center gap-3">
 
                   <span
                     className={`rounded-full px-3 py-1 text-xs font-semibold ${getPriorityStyle(issue.priority)}`}
@@ -199,6 +297,35 @@ const StaffIssues = () => {
                     {getStatusLabel(issue.status)}
                   </span>
 
+                </div>
+
+                {/* Allows staff to update the issue status. */}
+                <div className="mt-5">
+                  <label className="mb-2 block text-sm font-medium text-gray-700">
+                    Update Issue Status
+                  </label>
+
+                  <select
+                    value={issue.status}
+                    onChange={(event) =>
+                      handleStatusUpdate(
+                        issue.uuid,
+                        event.target.value
+                      )
+                    }
+                    disabled={updatingIssue === issue.uuid}
+                    className="w-full max-w-xs rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-700 focus:border-green-700 focus:outline-none disabled:cursor-not-allowed disabled:opacity-50"
+                  >
+                    <option value="reported">Pending</option>
+                    <option value="in_progress">In Progress</option>
+                    <option value="resolved">Resolved</option>
+                  </select>
+
+                  {updatingIssue === issue.uuid && (
+                    <p className="mt-2 text-xs text-gray-500">
+                      Updating status...
+                    </p>
+                  )}
                 </div>
 
               </div>
