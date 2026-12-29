@@ -1,3 +1,4 @@
+import { Menu, LogOut } from "lucide-react";
 
 // Defines the properties received by the Topbar component.
 interface TopbarProps {
@@ -27,10 +28,10 @@ const Topbar = ({
         <button
           type="button"
           onClick={onMenuClick}
-          className="cursor-pointer text-2xl text-gray-600 md:hidden"
+          className="cursor-pointer text-gray-600 md:hidden"
           aria-label="Open navigation menu"
         >
-          ☰
+          <Menu size={24} />
         </button>
 
         {/* Displays the current dashboard page title. */}
@@ -57,8 +58,9 @@ const Topbar = ({
           type="button"
           onClick={onLogout}
           disabled={isLoggingOut}
-          className="cursor-pointer rounded-lg border border-gray-200 px-3 py-2 text-sm font-medium text-gray-700 transition-colors hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50"
+          className="flex cursor-pointer items-center gap-2 rounded-lg border border-gray-200 px-3 py-2 text-sm font-medium text-gray-700 transition-colors hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50"
         >
+          <LogOut size={16} />
           {isLoggingOut ? "Logging out..." : "Logout"}
         </button>
       </div>

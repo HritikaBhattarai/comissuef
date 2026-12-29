@@ -1,4 +1,3 @@
-
 import Login from "./pages/Login";
 import AdminLogin from "./pages/AdminLogin";
 import Signup from "./pages/Signup";
@@ -9,9 +8,12 @@ import StaffDashboard from "./pages/dashboards/StaffDashboard";
 import ManagerDashboard from "./pages/dashboards/ManagerDashboard";
 import AdminDashboard from "./pages/dashboards/AdminDashboard";
 
-// Imports the Citizen's pages.
+// import the citizen pages.
 import MyReports from "./pages/citizen/MyReports";
 import ReportIssue from "./pages/citizen/ReportIssue";
+
+//imports the staff issues page.
+import StaffIssues from "./pages/staff/StaffIssues";
 
 // Imports the shared user role type.
 import type { UserRole } from "./types/UserRole";
@@ -80,6 +82,11 @@ function App() {
   // Opens the staff dashboard only for department staff.
   if (path === "/staff/dashboard" && user.role === "department_staff") {
     return <StaffDashboard />;
+  }
+
+  // Opens assigned issues only for department staff.
+  if (path === "/staff/issues" && user.role === "department_staff") {
+  return <StaffIssues />;
   }
 
   // Opens the manager dashboard only for department managers.

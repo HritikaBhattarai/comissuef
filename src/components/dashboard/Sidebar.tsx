@@ -1,4 +1,13 @@
 
+import {
+  LayoutDashboard,
+  ClipboardList,
+  PlusCircle,
+  Users,
+  Building2,
+} from "lucide-react";
+
+import type { LucideIcon } from "lucide-react";
 import type { UserRole } from "../../types/UserRole";
 
 // Defines the properties accepted by the Sidebar component.
@@ -8,33 +17,85 @@ interface SidebarProps {
   onClose: () => void;
 }
 
+// Defines the structure of each navigation item.
+interface MenuItem {
+  label: string;
+  path: string;
+  icon: LucideIcon;
+}
+
 // Stores different navigation links for each user role.
-const menuItems: Record<
-  UserRole,
-  { label: string; path: string; icon: string }[]
-> = {
+const menuItems: Record<UserRole, MenuItem[]> = {
   citizen: [
-    { label: "Dashboard", path: "/citizen/dashboard", icon: "⌂" },
-    { label: "My Reports", path: "/citizen/issues", icon: "▤" },
-    { label: "Report an Issue", path: "/citizen/report", icon: "+" },
+    {
+      label: "Dashboard",
+      path: "/citizen/dashboard",
+      icon: LayoutDashboard,
+    },
+    {
+      label: "My Reports",
+      path: "/citizen/issues",
+      icon: ClipboardList,
+    },
+    {
+      label: "Report an Issue",
+      path: "/citizen/report",
+      icon: PlusCircle,
+    },
   ],
 
   department_staff: [
-    { label: "Dashboard", path: "/staff/dashboard", icon: "⌂" },
-    { label: "Assigned Issues", path: "/staff/issues", icon: "▤" },
+    {
+      label: "Dashboard",
+      path: "/staff/dashboard",
+      icon: LayoutDashboard,
+    },
+    {
+      label: "Assigned Issues",
+      path: "/staff/issues",
+      icon: ClipboardList,
+    },
   ],
 
   department_manager: [
-    { label: "Dashboard", path: "/manager/dashboard", icon: "⌂" },
-    { label: "Department Issues", path: "/manager/issues", icon: "▤" },
-    { label: "Staff Management", path: "/manager/staff", icon: "♙" },
+    {
+      label: "Dashboard",
+      path: "/manager/dashboard",
+      icon: LayoutDashboard,
+    },
+    {
+      label: "Department Issues",
+      path: "/manager/issues",
+      icon: ClipboardList,
+    },
+    {
+      label: "Staff Management",
+      path: "/manager/staff",
+      icon: Users,
+    },
   ],
 
   admin: [
-    { label: "Dashboard", path: "/admin/dashboard", icon: "⌂" },
-    { label: "All Issues", path: "/admin/issues", icon: "▤" },
-    { label: "Users", path: "/admin/users", icon: "♙" },
-    { label: "Departments", path: "/admin/departments", icon: "▦" },
+    {
+      label: "Dashboard",
+      path: "/admin/dashboard",
+      icon: LayoutDashboard,
+    },
+    {
+      label: "All Issues",
+      path: "/admin/issues",
+      icon: ClipboardList,
+    },
+    {
+      label: "Users",
+      path: "/admin/users",
+      icon: Users,
+    },
+    {
+      label: "Departments",
+      path: "/admin/departments",
+      icon: Building2,
+    },
   ],
 };
 
@@ -74,7 +135,10 @@ const Sidebar = ({ role, isOpen, onClose }: SidebarProps) => {
         {/* Displays the ComIssue brand name. */}
         <div className="flex h-16 items-center border-b border-gray-200 px-6">
           <div>
-            <h1 className="text-xl font-bold text-green-900">ComIssue</h1>
+            <h1 className="text-xl font-bold text-green-900">
+              ComIssue
+            </h1>
+
             <p className="text-xs text-gray-500">
               Kathmandu Metropolitan City
             </p>
@@ -86,6 +150,7 @@ const Sidebar = ({ role, isOpen, onClose }: SidebarProps) => {
           <p className="text-xs font-medium uppercase tracking-wide text-gray-400">
             Workspace
           </p>
+
           <p className="mt-1 font-semibold text-gray-800">
             {roleName[role]}
           </p>
@@ -93,24 +158,29 @@ const Sidebar = ({ role, isOpen, onClose }: SidebarProps) => {
 
         {/* Displays navigation links based on the user's role. */}
         <nav className="flex-1 space-y-1 px-3 py-5">
-          {links.map((item) => (
-            <a
-              key={item.path}
-              href={item.path}
-              onClick={onClose}
-              className={`flex items-center gap-3 rounded-lg px-4 py-3 text-sm font-medium transition-colors ${
-                currentPath === item.path
-                  ? "bg-green-50 text-green-900"
-                  : "text-gray-600 hover:bg-gray-50 hover:text-green-900"
-              }`}
-            >
-              {/* Displays the navigation icon. */}
-              <span className="text-lg">{item.icon}</span>
+          {links.map((item) => {
+            // Gets the Lucide icon for the current navigation item.
+            const Icon = item.icon;
 
-              {/* Displays the navigation link name. */}
-              {item.label}
-            </a>
-          ))}
+            return (
+              <a
+                key={item.path}
+                href={item.path}
+                onClick={onClose}
+                className={`flex items-center gap-3 rounded-lg px-4 py-3 text-sm font-medium transition-colors ${
+                  currentPath === item.path
+                    ? "bg-green-50 text-green-900"
+                    : "text-gray-600 hover:bg-gray-50 hover:text-green-900"
+                }`}
+              >
+                {/* Displays the Lucide navigation icon. */}
+                <Icon size={19} />
+
+                {/* Displays the navigation link name. */}
+                {item.label}
+              </a>
+            );
+          })}
         </nav>
 
         {/* Displays the platform name at the bottom of the sidebar. */}
