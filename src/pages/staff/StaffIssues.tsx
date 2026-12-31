@@ -1,20 +1,11 @@
 
 import { useEffect, useState } from "react";
 import DashboardLayout from "../../components/dashboard/DashboardLayout";
+import StaffIssueList, {
+  type Issue,
+} from "./staff-issues/StaffIssueList";
 
-// Defines the structure of an assigned issue.
-interface Issue {
-  uuid: string;
-  title: string;
-  description: string;
-  category: string;
-  location: string;
-  status: string;
-  priority: string;
-  created_at: string;
-}
-
-// Defines the structure of the API response.
+// Defines the structure of the response received from the API.
 interface IssuesResponse {
   total_issues: number;
   issues: Issue[];
@@ -23,38 +14,36 @@ interface IssuesResponse {
 
 // Displays all issues assigned to the staff member.
 const StaffIssues = () => {
-
-  // Stores assigned issues received from the backend.
+  // Stores the issues received from the backend.
   const [issues, setIssues] = useState<Issue[]>([]);
 
-  // Tracks whether issues are loading.
+  // Tracks whether the issues are still loading.
   const [loading, setLoading] = useState(true);
 
-  // Stores any API error.
+  // Stores any error returned by the API.
   const [error, setError] = useState("");
 
-  // Tracks which issue is currently being updated.
+  // Stores the UUID of the issue currently being updated.
   const [updatingIssue, setUpdatingIssue] = useState("");
 
-  // Stores messages related to status updates.
+  // Stores success or error messages after status updates.
   const [updateMessage, setUpdateMessage] = useState("");
 
   // Fetches assigned issues when the page loads.
   useEffect(() => {
-
     // Gets the login token from browser storage.
     const token =
       localStorage.getItem("token") ||
       sessionStorage.getItem("token");
 
-    // Stops if the token is missing.
+    // Stops the request if the user is not logged in.
     if (!token) {
       setError("Please log in again.");
       setLoading(false);
       return;
     }
 
-    // Gets assigned issues from the Rails API.
+    // Requests assigned issues from the Rails API.
     const fetchIssues = async () => {
       try {
         const response = await fetch(
@@ -67,21 +56,21 @@ const StaffIssues = () => {
           }
         );
 
-        // Converts the response into JSON.
+        // Converts the API response into JSON.
         const data: IssuesResponse = await response.json();
 
-        // Checks whether the request was successful.
+        // Displays an error if the request fails.
         if (!response.ok) {
           throw new Error(
             data.message || "Failed to load assigned issues."
           );
         }
 
-        // Saves the assigned issues.
+        // Saves the assigned issues in state.
         setIssues(data.issues || []);
 
       } catch (error) {
-        // Displays an error if the request fails.
+        // Stores the error message for display.
         setError(
           error instanceof Error
             ? error.message
@@ -89,7 +78,7 @@ const StaffIssues = () => {
         );
 
       } finally {
-        // Stops the loading state.
+        // Stops the loading indicator.
         setLoading(false);
       }
     };
@@ -97,39 +86,38 @@ const StaffIssues = () => {
     fetchIssues();
   }, []);
 
-  // Updates the status of an assigned issue.
+  // Sends a status update for an assigned issue.
   const handleStatusUpdate = async (
     uuid: string,
     newStatus: string
   ) => {
-
     // Gets the login token from browser storage.
     const token =
       localStorage.getItem("token") ||
       sessionStorage.getItem("token");
 
-    // Stops if the token is missing.
+    // Stops the update if the token is missing.
     if (!token) {
       setUpdateMessage("Please log in again.");
       return;
     }
 
-    // Finds the current issue before updating.
+    // Finds the issue that needs to be updated.
     const currentIssue = issues.find(
       (issue) => issue.uuid === uuid
     );
 
-    // Stops if the selected status is unchanged.
+    // Avoids sending an update if the status is unchanged.
     if (!currentIssue || currentIssue.status === newStatus) {
       return;
     }
 
     try {
-      // Tracks the issue being updated.
+      // Shows which issue is currently being updated.
       setUpdatingIssue(uuid);
       setUpdateMessage("");
 
-      // Sends the new status to the Rails API.
+      // Sends the new status to the backend.
       const response = await fetch(
         `http://127.0.0.1:3000/api/v1/staff/issues/${uuid}`,
         {
@@ -145,10 +133,10 @@ const StaffIssues = () => {
         }
       );
 
-      // Converts the response into JSON.
+      // Converts the API response into JSON.
       const data = await response.json();
 
-      // Checks whether the update was successful.
+      // Checks whether the backend accepted the update.
       if (!response.ok) {
         throw new Error(
           data.message ||
@@ -157,7 +145,7 @@ const StaffIssues = () => {
         );
       }
 
-      // Updates the issue status on the page.
+      // Updates the issue status without reloading the page.
       setIssues((previousIssues) =>
         previousIssues.map((issue) =>
           issue.uuid === uuid
@@ -191,7 +179,7 @@ const StaffIssues = () => {
     return status;
   };
 
-  // Returns a background color based on issue status.
+  // Returns the appropriate background color for each status.
   const getStatusStyle = (status: string) => {
     if (status === "resolved") {
       return "bg-green-100 text-green-800";
@@ -204,7 +192,7 @@ const StaffIssues = () => {
     return "bg-yellow-100 text-yellow-800";
   };
 
-  // Returns a background color based on issue priority.
+  // Returns the appropriate background color for each priority.
   const getPriorityStyle = (priority: string) => {
     if (priority === "high") {
       return "bg-red-100 text-red-700";
@@ -222,8 +210,7 @@ const StaffIssues = () => {
       role="department_staff"
       title="My Assigned Issues"
     >
-
-      {/* Page heading. */}
+      {/* Displays the page heading and description. */}
       <div className="mb-8">
         <h1 className="text-2xl font-bold text-gray-900">
           My Assigned Issues
@@ -234,16 +221,17 @@ const StaffIssues = () => {
         </p>
       </div>
 
-      {/* Displays loading, error, empty, or issue data. */}
+      {/* Displays messages and the assigned issue list. */}
       <div className="rounded-xl border border-gray-200 bg-white shadow-sm">
 
-        {/* Displays status update messages. */}
+        {/* Displays success or error messages after updates. */}
         {updateMessage && (
           <p className="border-b border-gray-100 px-5 py-3 text-sm text-green-700">
             {updateMessage}
           </p>
         )}
 
+        {/* Shows different content based on the current page state. */}
         {loading ? (
           <p className="p-5 text-sm text-gray-500">
             Loading assigned issues...
@@ -260,85 +248,20 @@ const StaffIssues = () => {
           </p>
 
         ) : (
-          <div className="divide-y divide-gray-100">
-
-            {issues.map((issue) => (
-              <div
-                key={issue.uuid}
-                className="p-5"
-              >
-
-                {/* Issue title and description. */}
-                <h2 className="text-lg font-semibold text-gray-900">
-                  {issue.title}
-                </h2>
-
-                <p className="mt-2 text-sm text-gray-600">
-                  {issue.description}
-                </p>
-
-                {/* Issue category and location. */}
-                <p className="mt-3 text-sm text-gray-500">
-                  {issue.category} · {issue.location}
-                </p>
-
-                {/* Issue priority and current status. */}
-                <div className="mt-4 flex flex-wrap items-center gap-3">
-
-                  <span
-                    className={`rounded-full px-3 py-1 text-xs font-semibold ${getPriorityStyle(issue.priority)}`}
-                  >
-                    {issue.priority} Priority
-                  </span>
-
-                  <span
-                    className={`rounded-full px-3 py-1 text-xs font-semibold ${getStatusStyle(issue.status)}`}
-                  >
-                    {getStatusLabel(issue.status)}
-                  </span>
-
-                </div>
-
-                {/* Allows staff to update the issue status. */}
-                <div className="mt-5">
-                  <label className="mb-2 block text-sm font-medium text-gray-700">
-                    Update Issue Status
-                  </label>
-
-                  <select
-                    value={issue.status}
-                    onChange={(event) =>
-                      handleStatusUpdate(
-                        issue.uuid,
-                        event.target.value
-                      )
-                    }
-                    disabled={updatingIssue === issue.uuid}
-                    className="w-full max-w-xs rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-700 focus:border-green-700 focus:outline-none disabled:cursor-not-allowed disabled:opacity-50"
-                  >
-                    <option value="reported">Pending</option>
-                    <option value="in_progress">In Progress</option>
-                    <option value="resolved">Resolved</option>
-                  </select>
-
-                  {updatingIssue === issue.uuid && (
-                    <p className="mt-2 text-xs text-gray-500">
-                      Updating status...
-                    </p>
-                  )}
-                </div>
-
-              </div>
-            ))}
-
-          </div>
+          // Uses StaffIssueList to display all assigned issues.
+          <StaffIssueList
+            issues={issues}
+            updatingIssue={updatingIssue}
+            onStatusChange={handleStatusUpdate}
+            getStatusLabel={getStatusLabel}
+            getStatusStyle={getStatusStyle}
+            getPriorityStyle={getPriorityStyle}
+          />
         )}
-
       </div>
-
     </DashboardLayout>
   );
 };
 
-// Exports the page so App.tsx can import it.
+// Exports the page so App.tsx can use it.
 export default StaffIssues;

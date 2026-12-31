@@ -167,7 +167,7 @@ const CitizenDashboard = () => {
 
         <a
           href="/citizen/report"
-          className="inline-flex items-center justify-center rounded-lg bg-green-800 px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-green-900"
+          className="inline-flex cursor-pointer items-center justify-center rounded-lg bg-green-800 px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-green-900"
         >
           + Report an Issue
         </a>
@@ -207,7 +207,7 @@ const CitizenDashboard = () => {
 
           <a
             href="/citizen/issues"
-            className="text-sm font-semibold text-green-800 hover:underline"
+            className="cursor-pointer text-sm font-semibold text-green-800 hover:underline"
           >
             View All
           </a>

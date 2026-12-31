@@ -254,7 +254,7 @@ const StaffDashboard = () => {
                 {/* Opens the staff issues page. */}
                 <a
                   href="/staff/issues"
-                  className="text-sm font-semibold text-green-800 hover:underline"
+                  className="cursor-pointer text-sm font-semibold text-green-800 hover:underline"
                 >
                   View Issue
                 </a>

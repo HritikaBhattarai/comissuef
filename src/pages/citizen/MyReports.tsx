@@ -1,39 +1,31 @@
 
+// React hooks for managing state and fetching reports.
 import { useEffect, useState } from "react";
 import DashboardLayout from "../../components/dashboard/DashboardLayout";
 
-// Defines the information returned for each issue.
-interface Issue {
-  uuid: string;
-  title: string;
-  description: string;
-  category: string;
-  location: string;
-  status: string;
-  priority: string;
-  created_at: string;
-  photo_url: string | null;
-}
+// Imports the components used to display reports.
+import ReportFilters, {
+  type StatusFilter,
+} from "./my-reports/ReportFilters";
+import ReportList from "./my-reports/ReportList";
+import type { Issue } from "./my-reports/ReportCard";
 
-// Defines the response returned by the issues API.
+// Defines the response returned by the Issues API.
 interface IssuesResponse {
   message: string;
   total_issues: number;
   issues: Issue[];
 }
 
-// Defines the available status filters.
-type StatusFilter = "all" | "reported" | "in_progress" | "resolved";
-
 // Base URL of the Rails backend.
 const API_BASE_URL = "http://127.0.0.1:3000";
 
 // Displays all issues reported by the logged-in Citizen.
 function MyReports() {
-  // Stores all issues retrieved from the backend.
+  // Stores all reports retrieved from the backend.
   const [issues, setIssues] = useState<Issue[]>([]);
 
-  // Stores the loading and error information.
+  // Stores loading and error information.
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
@@ -41,7 +33,7 @@ function MyReports() {
   const [activeFilter, setActiveFilter] =
     useState<StatusFilter>("all");
 
-  // Retrieves the Citizen's issues from the Rails API.
+  // Retrieves the Citizen's reports from the Rails API.
   useEffect(() => {
     const fetchIssues = async () => {
       try {
@@ -55,7 +47,7 @@ function MyReports() {
           throw new Error("Please log in again.");
         }
 
-        // Requests all issues belonging to the logged-in Citizen.
+        // Requests reports belonging to the logged-in Citizen.
         const response = await fetch(
           `${API_BASE_URL}/api/v1/issues`,
           {
@@ -70,17 +62,17 @@ function MyReports() {
         // Converts the API response into JSON.
         const data: IssuesResponse = await response.json();
 
-        // Displays an error if the request was unsuccessful.
+        // Displays an error if the request fails.
         if (!response.ok) {
           throw new Error(
             data.message || "Unable to retrieve your reports."
           );
         }
 
-        // Stores the retrieved issues.
+        // Stores the retrieved reports.
         setIssues(data.issues || []);
       } catch (err) {
-        // Stores the error message if something goes wrong.
+        // Stores the error message.
         setError(
           err instanceof Error
             ? err.message
@@ -109,7 +101,7 @@ function MyReports() {
     }
   };
 
-  // Returns different colors for each issue status.
+  // Returns different colors for each report status.
   const getStatusStyle = (status: string) => {
     switch (status) {
       case "reported":
@@ -123,7 +115,7 @@ function MyReports() {
     }
   };
 
-  // Formats the issue creation date for display.
+  // Formats the report creation date for display.
   const formatDate = (date: string) => {
     if (!date) return "Date unavailable";
 
@@ -134,31 +126,24 @@ function MyReports() {
     });
   };
 
-  // Shows only the issues matching the selected filter.
+  // Filters reports according to the selected status.
   const filteredIssues = issues.filter((issue) => {
     if (activeFilter === "all") return true;
 
     return issue.status === activeFilter;
   });
 
-  // Stores the available status filters and their labels.
-  const filters: { label: string; value: StatusFilter }[] = [
-    { label: "All Reports", value: "all" },
-    { label: "Pending", value: "reported" },
-    { label: "In Progress", value: "in_progress" },
-    { label: "Resolved", value: "resolved" },
-  ];
-
   return (
     <DashboardLayout role="citizen" title="My Reports">
       <div className="space-y-6">
 
-        {/* Page heading and report count. */}
+        {/* Page heading and total report count. */}
         <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
           <div>
             <h1 className="text-2xl font-bold text-gray-900">
               My Reports
             </h1>
+
             <p className="mt-1 text-sm text-gray-500">
               View and track the issues you have reported.
             </p>
@@ -169,24 +154,13 @@ function MyReports() {
           </p>
         </div>
 
-        {/* Status filters. */}
-        <div className="flex flex-wrap gap-2">
-          {filters.map((filter) => (
-            <button
-              key={filter.value}
-              onClick={() => setActiveFilter(filter.value)}
-              className={`cursor-pointer rounded-lg px-4 py-2 text-sm font-medium transition-colors ${
-                activeFilter === filter.value
-                  ? "bg-green-900 text-white"
-                  : "border border-gray-200 bg-white text-gray-600 hover:bg-gray-50"
-              }`}
-            >
-              {filter.label}
-            </button>
-          ))}
-        </div>
+        {/* Displays the report status filters. */}
+        <ReportFilters
+          activeFilter={activeFilter}
+          setActiveFilter={setActiveFilter}
+        />
 
-        {/* Displays a loading message while fetching issues. */}
+        {/* Displays a loading message while fetching reports. */}
         {loading && (
           <div className="rounded-xl border border-gray-200 bg-white p-8 text-center text-gray-500">
             Loading your reports...
@@ -206,93 +180,27 @@ function MyReports() {
             <h2 className="text-lg font-semibold text-gray-800">
               No reports yet
             </h2>
+
             <p className="mt-2 text-sm text-gray-500">
               Issues you report will appear here.
             </p>
           </div>
         )}
 
-        {/* Displays the issues matching the selected filter. */}
+        {/* Displays the reports matching the selected filter. */}
         {!loading && !error && issues.length > 0 && (
-          <div className="space-y-4">
-            {filteredIssues.length === 0 ? (
-              <div className="rounded-xl border border-gray-200 bg-white p-8 text-center text-gray-500">
-                No reports found for this status.
-              </div>
-            ) : (
-              filteredIssues.map((issue) => (
-                <div
-                  key={issue.uuid}
-                  className="rounded-xl border border-gray-200 bg-white p-5 shadow-sm"
-                >
-                  {/* Issue title and status. */}
-                  <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-start">
-                    <div>
-                      <h2 className="text-lg font-semibold text-gray-900">
-                        {issue.title}
-                      </h2>
-
-                      <p className="mt-1 text-sm text-gray-500">
-                        {issue.category} · {issue.location}
-                      </p>
-                    </div>
-
-                    <span
-                      className={`w-fit rounded-full px-3 py-1 text-xs font-semibold ${getStatusStyle(issue.status)}`}
-                    >
-                      {getStatusLabel(issue.status)}
-                    </span>
-                  </div>
-
-                  {/* Issue description. */}
-                  <p className="mt-4 text-sm leading-6 text-gray-600">
-                    {issue.description}
-                  </p>
-
-                  {/* Displays the uploaded issue photo. */}
-                  {issue.photo_url ? (
-                    <div className="mt-4">
-                      <p className="mb-2 text-sm font-medium text-gray-700">
-                        Uploaded Photo
-                      </p>
-
-                      <img
-                        src={`${API_BASE_URL}${issue.photo_url}`}
-                        alt={`Photo of ${issue.title}`}
-                        className="max-h-64 w-full rounded-lg border border-gray-200 object-contain object-left"
-                      />
-                    </div>
-                  ) : (
-                    <p className="mt-4 text-sm text-gray-400">
-                      No photo uploaded.
-                    </p>
-                  )}
-
-                  {/* Issue priority and submission date. */}
-                  <div className="mt-4 flex flex-wrap items-center gap-x-6 gap-y-2 border-t border-gray-100 pt-4 text-sm">
-                    <p className="text-gray-500">
-                      Priority:{" "}
-                      <span className="font-medium capitalize text-gray-800">
-                        {issue.priority}
-                      </span>
-                    </p>
-
-                    <p className="text-gray-500">
-                      Reported on:{" "}
-                      <span className="font-medium text-gray-800">
-                        {formatDate(issue.created_at)}
-                      </span>
-                    </p>
-                  </div>
-                </div>
-              ))
-            )}
-          </div>
+          <ReportList
+            issues={filteredIssues}
+            apiBaseUrl={API_BASE_URL}
+            getStatusLabel={getStatusLabel}
+            getStatusStyle={getStatusStyle}
+            formatDate={formatDate}
+          />
         )}
       </div>
     </DashboardLayout>
   );
 }
 
-// Exports the page so App.tsx can display it.
+// Exports the page for use in App.tsx.
 export default MyReports;

@@ -1,52 +1,156 @@
 
+import { useEffect, useState } from "react";
 import DashboardLayout from "../../components/dashboard/DashboardLayout";
+
+// Defines the structure of an issue returned by the API.
+interface DepartmentIssue {
+  uuid: string;
+  title: string;
+  category: string;
+  location: string;
+  priority: string;
+  status: string;
+  assigned_staff_id: number | null;
+}
+
+// Defines the structure of a staff member returned by the API.
+interface DepartmentStaff {
+  id: number;
+  name: string;
+  assigned_issues: number;
+  completed_issues: number;
+}
 
 // Displays the Department Manager Dashboard.
 const ManagerDashboard = () => {
 
-  // Temporary department statistics for the dashboard design.
-  // We will replace these values with actual Rails API data later.
+  // Stores the department issues received from the backend.
+  const [departmentIssues, setDepartmentIssues] =
+    useState<DepartmentIssue[]>([]);
+
+  // Stores the department staff received from the backend.
+  const [departmentStaff, setDepartmentStaff] =
+    useState<DepartmentStaff[]>([]);
+
+  // Tracks whether dashboard data is still loading.
+  const [loading, setLoading] = useState(true);
+
+  // Stores any API error message.
+  const [error, setError] = useState("");
+
+  // Fetches department issues and staff when the dashboard loads.
+  useEffect(() => {
+    const fetchDashboardData = async () => {
+      try {
+        // Retrieves the logged-in manager's token.
+        const token =
+          localStorage.getItem("token") ||
+          sessionStorage.getItem("token");
+
+        // Checks whether a login token is available.
+        if (!token) {
+          throw new Error("Authentication token not found. Please log in again.");
+        }
+
+        // Sends both API requests using the manager's token.
+        const [issuesResponse, staffResponse] = await Promise.all([
+          fetch("http://127.0.0.1:3000/api/v1/manager/issues", {
+            headers: {
+              Authorization: `Bearer ${token}`,
+            },
+          }),
+
+          fetch("http://127.0.0.1:3000/api/v1/manager/staff", {
+            headers: {
+              Authorization: `Bearer ${token}`,
+            },
+          }),
+        ]);
+
+        // Checks whether both API requests were successful.
+        if (!issuesResponse.ok || !staffResponse.ok) {
+          throw new Error("Unable to retrieve department dashboard data.");
+        }
+
+        // Converts the API responses into JavaScript objects.
+        const issuesData = await issuesResponse.json();
+        const staffData = await staffResponse.json();
+
+        // Stores the real department issues and staff.
+        setDepartmentIssues(issuesData.issues || []);
+        setDepartmentStaff(staffData.staff || []);
+
+      } catch (error) {
+        // Displays an error if something goes wrong.
+        setError(
+          error instanceof Error
+            ? error.message
+            : "Something went wrong."
+        );
+      } finally {
+        // Stops the loading message after the requests finish.
+        setLoading(false);
+      }
+    };
+
+    fetchDashboardData();
+  }, []);
+
+  // Calculates dashboard statistics from the actual issue records.
   const statistics = [
-    { title: "Total Issues", value: "28", color: "text-green-800" },
-    { title: "Unassigned", value: "6", color: "text-red-600" },
-    { title: "In Progress", value: "12", color: "text-blue-600" },
-    { title: "Resolved", value: "10", color: "text-emerald-600" },
-  ];
-
-  // Temporary issue records belonging to the manager's department.
-  const departmentIssues = [
     {
-      title: "Water leakage near Lagankhel",
-      category: "Water Supply",
-      location: "Near Lagankhel",
-      priority: "High",
-      assignedTo: "Water Department Staff",
-      status: "In Progress",
+      title: "Total Issues",
+      value: departmentIssues.length,
+      color: "text-green-800",
     },
     {
-      title: "Damaged water pipeline",
-      category: "Water Supply",
-      location: "Near Patan",
-      priority: "Medium",
-      assignedTo: "Unassigned",
-      status: "Pending",
+      title: "Unassigned",
+      value: departmentIssues.filter(
+        (issue) => issue.assigned_staff_id === null
+      ).length,
+      color: "text-red-600",
     },
     {
-      title: "Low water pressure",
-      category: "Water Supply",
-      location: "Near Jawalakhel",
-      priority: "Low",
-      assignedTo: "Water Department Staff",
-      status: "Resolved",
+      title: "In Progress",
+      value: departmentIssues.filter(
+        (issue) => issue.status === "in_progress"
+      ).length,
+      color: "text-blue-600",
+    },
+    {
+      title: "Resolved",
+      value: departmentIssues.filter(
+        (issue) => issue.status === "resolved"
+      ).length,
+      color: "text-emerald-600",
     },
   ];
 
-  // Temporary staff information for the department.
-  const departmentStaff = [
-    { name: "Water Department Staff", assigned: 8, completed: 5 },
-    { name: "Staff Member 2", assigned: 6, completed: 3 },
-    { name: "Staff Member 3", assigned: 4, completed: 2 },
-  ];
+  // Returns the staff member's name using their ID.
+  const getAssignedStaff = (staffId: number | null) => {
+    if (staffId === null) {
+      return "Unassigned";
+    }
+
+    const staff = departmentStaff.find(
+      (member) => member.id === staffId
+    );
+
+    return staff ? staff.name : "Unassigned";
+  };
+
+  // Converts API status values into readable labels.
+  const formatStatus = (status: string) => {
+    if (status === "in_progress") {
+      return "In Progress";
+    }
+
+    if (status === "resolved") {
+      return "Resolved";
+    }
+
+    return "Reported";
+  };
 
   // Returns a background color based on the issue status.
   const getStatusStyle = (status: string) => {
@@ -63,11 +167,12 @@ const ManagerDashboard = () => {
 
   // Returns a background color based on issue priority.
   const getPriorityStyle = (priority: string) => {
-    if (priority === "High") {
+    if (priority.toLowerCase() === "high" ||
+        priority.toLowerCase() === "urgent") {
       return "bg-red-100 text-red-700";
     }
 
-    if (priority === "Medium") {
+    if (priority.toLowerCase() === "medium") {
       return "bg-orange-100 text-orange-700";
     }
 
@@ -89,6 +194,20 @@ const ManagerDashboard = () => {
         </p>
       </div>
 
+      {/* Displays a loading message while API data is retrieved. */}
+      {loading && (
+        <p className="mb-6 text-sm text-gray-500">
+          Loading department dashboard...
+        </p>
+      )}
+
+      {/* Displays an error if an API request fails. */}
+      {error && (
+        <p className="mb-6 rounded-lg bg-red-100 p-4 text-sm text-red-700">
+          {error}
+        </p>
+      )}
+
       {/* Displays department issue statistics. */}
       <div className="mb-8 grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-4">
         {statistics.map((item) => (
@@ -96,12 +215,10 @@ const ManagerDashboard = () => {
             key={item.title}
             className="rounded-xl border border-gray-200 bg-white p-5 shadow-sm"
           >
-            {/* Displays the statistic title. */}
             <p className="text-sm font-medium text-gray-500">
               {item.title}
             </p>
 
-            {/* Displays the statistic value. */}
             <h2 className={`mt-3 text-3xl font-bold ${item.color}`}>
               {item.value}
             </h2>
@@ -112,7 +229,6 @@ const ManagerDashboard = () => {
       {/* Displays department issues and their assignments. */}
       <div className="mb-8 rounded-xl border border-gray-200 bg-white shadow-sm">
 
-        {/* Displays the issues section heading. */}
         <div className="border-b border-gray-100 p-5">
           <h2 className="text-lg font-semibold text-gray-900">
             Department Issues
@@ -123,14 +239,19 @@ const ManagerDashboard = () => {
           </p>
         </div>
 
-        {/* Displays each department issue. */}
         <div className="divide-y divide-gray-100">
-          {departmentIssues.map((issue, index) => (
+
+          {!loading && departmentIssues.length === 0 && !error && (
+            <p className="p-5 text-sm text-gray-500">
+              No department issues found.
+            </p>
+          )}
+
+          {departmentIssues.map((issue) => (
             <div
-              key={index}
+              key={issue.uuid}
               className="flex flex-col justify-between gap-4 p-5 xl:flex-row xl:items-center"
             >
-              {/* Displays issue title and location. */}
               <div className="flex-1">
                 <h3 className="font-medium text-gray-800">
                   {issue.title}
@@ -141,29 +262,25 @@ const ManagerDashboard = () => {
                 </p>
               </div>
 
-              {/* Displays issue priority. */}
               <span
                 className={`w-fit rounded-full px-3 py-1 text-xs font-semibold ${getPriorityStyle(issue.priority)}`}
               >
                 {issue.priority}
               </span>
 
-              {/* Displays the assigned staff member. */}
               <p className="text-sm text-gray-600">
-                {issue.assignedTo}
+                {getAssignedStaff(issue.assigned_staff_id)}
               </p>
 
-              {/* Displays issue status. */}
               <span
-                className={`w-fit rounded-full px-3 py-1 text-xs font-semibold ${getStatusStyle(issue.status)}`}
+                className={`w-fit rounded-full px-3 py-1 text-xs font-semibold ${getStatusStyle(formatStatus(issue.status))}`}
               >
-                {issue.status}
+                {formatStatus(issue.status)}
               </span>
 
-              {/* Opens the department issues page. */}
               <a
                 href="/manager/issues"
-                className="text-sm font-semibold text-green-800 hover:underline"
+                className="cursor-pointer text-sm font-semibold text-green-800 hover:underline"
               >
                 Manage
               </a>
@@ -175,7 +292,6 @@ const ManagerDashboard = () => {
       {/* Displays staff workload information. */}
       <div className="rounded-xl border border-gray-200 bg-white shadow-sm">
 
-        {/* Staff section heading. */}
         <div className="border-b border-gray-100 p-5">
           <h2 className="text-lg font-semibold text-gray-900">
             Department Staff
@@ -186,21 +302,25 @@ const ManagerDashboard = () => {
           </p>
         </div>
 
-        {/* Displays each staff member's workload. */}
         <div className="divide-y divide-gray-100">
+
+          {!loading && departmentStaff.length === 0 && !error && (
+            <p className="p-5 text-sm text-gray-500">
+              No department staff found.
+            </p>
+          )}
+
           {departmentStaff.map((staff) => (
             <div
-              key={staff.name}
+              key={staff.id}
               className="flex flex-col justify-between gap-2 p-5 sm:flex-row sm:items-center"
             >
-              {/* Displays the staff member's name. */}
               <p className="font-medium text-gray-800">
                 {staff.name}
               </p>
 
-              {/* Displays assigned and completed issue counts. */}
               <p className="text-sm text-gray-500">
-                {staff.assigned} assigned · {staff.completed} completed
+                {staff.assigned_issues} assigned · {staff.completed_issues} completed
               </p>
             </div>
           ))}

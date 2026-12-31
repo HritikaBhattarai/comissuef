@@ -122,7 +122,7 @@ const Sidebar = ({ role, isOpen, onClose }: SidebarProps) => {
       {isOpen && (
         <div
           onClick={onClose}
-          className="fixed inset-0 z-40 bg-black/40 md:hidden"
+          className="fixed inset-0 z-40 cursor-pointer bg-black/40 md:hidden"
         />
       )}
 
@@ -167,7 +167,7 @@ const Sidebar = ({ role, isOpen, onClose }: SidebarProps) => {
                 key={item.path}
                 href={item.path}
                 onClick={onClose}
-                className={`flex items-center gap-3 rounded-lg px-4 py-3 text-sm font-medium transition-colors ${
+                className={`flex cursor-pointer items-center gap-3 rounded-lg px-4 py-3 text-sm font-medium transition-colors ${
                   currentPath === item.path
                     ? "bg-green-50 text-green-900"
                     : "text-gray-600 hover:bg-gray-50 hover:text-green-900"
